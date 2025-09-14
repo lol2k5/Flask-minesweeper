@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='change_email.css') }}" />
+<title>Home</title>
+{% endblock %}
+
+
+{% block body %}
+
+<div class="nav">
+    <ul>
+        <li><a href="/logout">Logout</a></li>
+    </ul>
+</div>
+
+<div class="section">
+    <div class="section-head">
+        <h1>Home</h1>
+    </div>
+
+    <div class="section-info">
+        <p>Your email: {{ current_user.email }}</p>
+    </div>
+
+    <div class="section-change-email">
+        <form action="/change_email" method="POST">
+            <label for="email">Email:</label>
+            <input type="email" name="email" required />
+            <button type="submit">Change Email</button>
+        </form>
+
+        {% if mess %}
+        <p class="mess">{{ mess }}</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

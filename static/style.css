@@ -1,0 +1,120 @@
+body {
+    background: #f7f7f7;
+    font-family: "Consolas", "Courier New", monospace;
+    margin: 0;
+    padding: 0;
+}
+
+.start-container {
+    max-width: 400px;
+    margin: 60px auto 0 auto;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+    padding: 32px 28px;
+    text-align: center;
+}
+
+.logo-svg {
+    margin-bottom: 18px;
+}
+
+.logo-svg svg {
+    display: block;
+    margin: 0 auto;
+}
+
+.start-container p {
+    font-size: 1.15em;
+    color: #333;
+    margin-bottom: 18px;
+    margin-top: 0;
+}
+
+.difficulty-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: stretch;
+    margin-bottom: 18px;
+}
+
+.difficulty-btn {
+    width: 100%;
+    padding: 13px 0;
+    border: none;
+    border-radius: 5px;
+    font-size: 1.08em;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: background 0.2s, color 0.2s;
+}
+
+.difficulty-btn.easy {
+    background: #8bc34a;
+    color: #fff;
+}
+
+.difficulty-btn.easy:hover {
+    background: #689f38;
+}
+
+.difficulty-btn.medium {
+    background: #ffb300;
+    color: #fff;
+}
+
+.difficulty-btn.medium:hover {
+    background: #ffa000;
+}
+
+.difficulty-btn.hard {
+    background: #e53935;
+    color: #fff;
+}
+
+.difficulty-btn.hard:hover {
+    background: #b71c1c;
+}
+
+
+.bot-nav {
+    max-width: 400px;
+    margin: 30px auto 0 auto;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+    padding: 18px 0;
+    text-align: center;
+}
+
+.bot-nav ul {
+    list-style: none;
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+}
+
+.bot-nav ul li {
+    display: inline;
+}
+
+.bot-nav ul li a {
+    color: #333;
+    text-decoration: none;
+    font-weight: bold;
+    padding: 8px 16px;
+    border-radius: 4px;
+    transition: background 0.2s, color 0.2s;
+    display: inline-block;
+}
+
+.bot-nav ul li a:hover {
+    background: #f0f0f0;
+    color: #e53935;
+}
