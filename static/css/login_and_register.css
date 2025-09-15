@@ -1,0 +1,141 @@
+body {
+    background: #f7f7f7;
+    font-family: "Segoe UI", "Consolas", "Courier New", monospace;
+    margin: 0;
+    padding: 0;
+}
+
+.nav {
+    max-width: 350px;
+    margin: 40px auto 0 auto;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    padding: 12px 0;
+    text-align: center;
+}
+
+.nav ul {
+    list-style: none;
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+}
+
+.nav ul li {
+    display: inline;
+}
+
+.nav ul li a {
+    color: #333;
+    text-decoration: none;
+    font-weight: bold;
+    padding: 8px 16px;
+    border-radius: 4px;
+    transition: background 0.2s, color 0.2s;
+    display: inline-block;
+}
+
+.nav ul li a:hover {
+    background: #f0f0f0;
+    color: #e53935;
+}
+
+.section {
+    max-width: 350px;
+    margin: 30px auto 0 auto;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    padding: 32px 28px;
+}
+
+.section-head h1 {
+    margin-bottom: 22px;
+    color: #333;
+    font-size: 2em;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-align: center;
+}
+
+.section-login form,
+.section-register form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.section-login label,
+.section-register label {
+    text-align: left;
+    font-weight: 500;
+    color: #444;
+    margin-bottom: 4px;
+}
+
+.section-login input[type="text"],
+.section-login input[type="password"],
+.section-login input[type="email"],
+.section-register input[type="text"],
+.section-register input[type="password"],
+.section-register input[type="email"] {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 1em;
+    box-sizing: border-box;
+}
+
+.section-login button,
+.section-register button {
+    background: #4caf50;
+    color: #fff;
+    border: none;
+    padding: 10px 0;
+    border-radius: 6px;
+    font-size: 1em;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background 0.2s;
+    margin-top: 8px;
+}
+
+.section-login button:hover,
+.section-register button:hover {
+    background: #388e3c;
+}
+
+.error {
+    color: #e53935;
+    margin-bottom: 10px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.to-login,
+.to-register {
+    margin-top: 12px;
+    text-align: center;
+    color: #333;
+    font-size: 0.98em;
+}
+
+.to-login a,
+.to-register a {
+    color: #2196f3;
+    text-decoration: none;
+    font-weight: bold;
+    transition: color 0.2s;
+}
+
+.to-login a:hover,
+.to-register a:hover {
+    color: #e53935;
+}

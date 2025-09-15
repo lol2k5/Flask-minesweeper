@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='start.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/start.css') }}" />
 <title>Flask Minesweeper</title>
 {% endblock %}
 
@@ -14,15 +14,17 @@
     <p>Choose difficulty:</p>
 
     <div class="difficulty-buttons">
-        <form action="/start_game" method="post">
+        <form action="/start" method="POST">
             <input type="hidden" name="difficulty" value="easy">
             <button type="submit" class="difficulty-btn easy">Easy (9x9, 10 mines)</button>
         </form>
-        <form action="/start_game" method="post">
+
+        <form action="/start" method="POST">
             <input type="hidden" name="difficulty" value="medium">
             <button type="submit" class="difficulty-btn medium">Medium (16x16, 40 mines)</button>
         </form>
-        <form action="/start_game" method="post">
+        
+        <form action="/start" method="POST">
             <input type="hidden" name="difficulty" value="hard">
             <button type="submit" class="difficulty-btn hard">Hard (24x24, 99 mines)</button>
         </form>

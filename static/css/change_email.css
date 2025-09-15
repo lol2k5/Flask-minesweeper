@@ -1,0 +1,53 @@
+body {
+    background: #f7f7f7;
+    font-family: "Segoe UI", "Consolas", "Courier New", monospace;
+    margin: 0;
+    padding: 0;
+}
+
+.email-container {
+    max-width: 350px;
+    margin: 70px auto 0 auto;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    padding: 32px 28px;
+    text-align: center;
+}
+
+.email-container h2 {
+    margin-bottom: 22px;
+    color: #333;
+}
+
+.email-container input[type="email"] {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 18px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 1em;
+}
+
+.email-container button {
+    background: #2196f3;
+    color: #fff;
+    border: none;
+    padding: 10px 25px;
+    border-radius: 6px;
+    font-size: 1em;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background 0.2s;
+}
+
+.email-container button:hover {
+    background: #1565c0;
+}
+
+.email-container .mess {
+    color: #e53935;
+    margin-bottom: 10px;
+    font-weight: bold;
+}

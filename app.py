@@ -26,7 +26,6 @@ login_manager.login_view = "login"
 # Quản lý phiên
 app.config["SESSION_COOKIE_SAMESITE"] = 'Lax'
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=1)
-# Ngoài ra còn tùy chỉnh 
 
 
 # Tạo model người dùng
@@ -62,6 +61,20 @@ query_check_username: str = r"SELECT id FROM users where username=:username;"
 query_check_email: str = r"SELECT id FROM users where email=:email;"
 query_search_user: str = r"SELECT * FROM users WHERE username=:username;"
 
+# Số lượng hàng hoặc cột của bảng theo độ khó
+difficulty_field_size: dict[int] = {
+    "easy": 9,
+    "medium": 16,
+    "hard": 24
+}
+
+# Số lượng mìn theo độ khó
+difficulty_booms: dict[int] = {
+    "easy": 10,
+    "medium": 40,
+    "hard": 99
+}
+
 
 
 # Midderware để kiểm tra người dùng đã đăng nhập chưa
@@ -76,7 +89,7 @@ def check_login() -> str | None:
     if(request.endpoint in {"login", "register", "static", None}):
         return None
 
-    # Các trường hợp còn lại thì đều chuyển hớp về trang 
+    # Các trường hợp còn lại thì đều chuyển về trang 
     # đăng nhập
     return redirect(url_for("login"))
 
@@ -168,11 +181,36 @@ def login() -> str:
     return render_template("login.html")
 
 
-# Trang của người dùng
+# Trường hợp người dùng chỉ đi vào đường link sạch
 @app.route("/")
-@login_required
 def index() -> str:
+    return redirect(url_for("start"))
+
+
+# Trang mở đầu, truy cập sau khi đăng nhập xong
+# Bao gồm chức năng chọn độ khó cùng với thay đổi email và
+# đăng xuất
+@app.route("/start", methods=["GET", "POST"])
+@login_required
+def start() -> str:
+    if(request.method == "POST"):
+        try:
+            session["difficulty"] = request.form.get("difficulty")
+            return redirect(url_for("game_initialization"))
+
+        except:
+            return "No"
+        
     return render_template("start.html")
+
+
+# Phần trò chơi chính
+@app.route("/game")
+def game_initialization() -> str:
+    size: str = difficulty_field_size[session.get("difficulty")]
+    booms: str = difficulty_booms[session.get("difficulty")]
+
+    return render_template("game.html", size=size)
 
 
 # Đăng xuất
