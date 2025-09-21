@@ -9,6 +9,8 @@ from datetime import timedelta
 from email_validator import ValidatedEmail, validate_email, EmailNotValidError
 from re import match
 from flask_bcrypt import check_password_hash, generate_password_hash
+from random import randint
+from enum import Enum
 
 
 # Tạo app
@@ -61,20 +63,35 @@ query_check_username: str = r"SELECT id FROM users where username=:username;"
 query_check_email: str = r"SELECT id FROM users where email=:email;"
 query_search_user: str = r"SELECT * FROM users WHERE username=:username;"
 
-# Số lượng hàng hoặc cột của bảng theo độ khó
-difficulty_field_size: dict[int] = {
-    "easy": 9,
-    "medium": 16,
-    "hard": 24
+
+# Lớp enum về độ khó của trò chơi
+class Difficulty(Enum):
+    EASY = "easy"
+    MEDIUM = "medium"
+    HARD = "hard"
+
+    @classmethod
+    def from_string(cls, value: str) -> Optional['Difficulty']:
+        if not value:
+            return None
+        
+        value = value.lower().strip()
+        for difficulty in cls:
+            if difficulty.value == value:
+                return difficulty
+        return None
+
+# Số lượng hàng hoặc cột của bảng và số lượng mìn
+# theo độ khó
+FIELD_PARA: dict[Difficulty, dict[str, int]] = {
+    Difficulty.EASY: {"size": 9, "mines": 10},
+    Difficulty.MEDIUM: {"size": 16, "mines": 40},
+    Difficulty.HARD: {"size": 24, "mines": 99}
 }
 
-# Số lượng mìn theo độ khó
-difficulty_booms: dict[int] = {
-    "easy": 10,
-    "medium": 40,
-    "hard": 99
-}
-
+# Hàm sinh ngẫu nhiên, hiện tại sử dụng hàm random cơ bản
+def ran_int(n: int) -> int:
+    return randint(0, n - 1)
 
 
 # Midderware để kiểm tra người dùng đã đăng nhập chưa
@@ -195,7 +212,7 @@ def index() -> str:
 def start() -> str:
     if(request.method == "POST"):
         try:
-            session["difficulty"] = request.form.get("difficulty")
+            session["difficulty"] = Difficulty.from_string(request.form.get("difficulty"))
             return redirect(url_for("game_initialization"))
 
         except:
@@ -207,8 +224,8 @@ def start() -> str:
 # Phần trò chơi chính
 @app.route("/game")
 def game_initialization() -> str:
-    size: str = difficulty_field_size[session.get("difficulty")]
-    booms: str = difficulty_booms[session.get("difficulty")]
+    size: str = FIELD_PARA[session.get("difficulty")]["size"]
+    booms: str = FIELD_PARA[session.get("difficulty")]["mines"]
 
     return render_template("game.html", size=size)
 
@@ -266,6 +283,49 @@ def init_db() -> None:
         db.session.commit()
 
 
+@app.cli.command("test")
+def test() -> None:
+    difficulty: str = Difficulty.from_string("hard")
+    size: str = FIELD_PARA[difficulty]["size"]
+    booms: str = FIELD_PARA[difficulty]["mines"]
+    
+    field: list[list[int | str]] = [[0 for _ in range(size)] for _ in range(size)]
+    directions: list[tuple[int]] = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+    booms_pos: list[tuple[int]] = []
+
+    while(booms):
+        row: int = ran_int(size)
+        column: int = ran_int(size)
+        
+        if(field[row][column] == 'B'):
+            continue
+
+        field[row][column] = 'B'
+        booms_pos.append((row, column))
+        booms -= 1
+
+    for row, column in booms_pos:
+        for r, c in directions:
+            adj_row: int = row + r
+            adj_col: int = column + c
+
+            if(0 <= adj_row < size and 0 <= adj_col < size and field[adj_row][adj_col] != 'B'):
+                field[adj_row][adj_col] += 1
+
+    print("+-" * size + '+')
+    for i in range(size):
+        for j in range(size):
+            if(field[i][j] == 'B'):
+                print("|B", end='')
+            elif(field[i][j] > 0):
+                print('|' + str(field[i][j]), end='')
+            else:
+                print('| ', end='')
+        
+        print('|')
+        print("+-" * size + '+')
+    
+    print(booms_pos)
 
 # flask --app app.py init-db
 # flask --app app.py run
