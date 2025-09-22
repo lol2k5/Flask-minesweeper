@@ -84,6 +84,44 @@ class Difficulty(Enum):
         return None
 
 
+# Trạng thái của các ô
+class Grid_status(Enum):
+    NOT_REVEAL: 0
+    REVEALED: 1
+    FLAGED: 2
+
+
+# Lớp stack cho việc tìm và cho thấy miền ô trống
+class Stack:
+    def __init__(self) -> None:
+        self.__list: list[tuple[int, int]]  = []
+        self.__top: int = -1
+
+    # Phương thức thêm phần tử
+    def push(self, num_or_char: str) -> None:
+        self.__list.append(num_or_char)
+        self.__top += 1
+    
+    # Phương thức đẩy phần tử
+    def pop(self) -> str | None:
+        if self.__top == -1:
+            return None
+        else:
+            self.__top -= 1
+            return self.__list.pop(-1)
+  
+    # Phương thức xem phần tử ở đầu
+    def show_top(self) -> str | None:
+        if self.__top == -1:
+            return None
+        else:
+            return self.__list[self.__top]
+        
+    # Phương thức kiểm tra stack có trống không?
+    def is_empty(self) -> bool:
+        return self.__top == -1
+
+
 # Số lượng hàng hoặc cột của bảng và số lượng mìn
 # theo độ khó
 FIELD_PARA: dict[Difficulty, dict[str, int]] = {
@@ -238,17 +276,17 @@ def game_initialization() -> str:
         size: str = FIELD_PARA[mode]["size"]
         booms: str = FIELD_PARA[mode]["mines"]
     
-        session["field"] = [[0 for _ in range(size)] for _ in range(size)]
+        session["field"] = [[[0, Grid_status.NOT_REVEAL] for _ in range(size)] for _ in range(size)]
         booms_pos: list[tuple[int]] = []
     
         while(booms):
             row: int = ran_int(size)
             column: int = ran_int(size)
             
-            if(session.get("field")[row][column] == 'B'):
+            if(session.get("field")[row][column][0] == 'B'):
                 continue
             
-            session["field"][row][column] = 'B'
+            session["field"][row][column][0] = 'B'
             booms_pos.append((row, column))
             booms -= 1
     
@@ -259,8 +297,8 @@ def game_initialization() -> str:
     
                 if(0 <= adj_row < size 
                    and 0 <= adj_col < size 
-                   and session.get("field")[adj_row][adj_col] != 'B'):
-                    session["field"][adj_row][adj_col] += 1
+                   and session.get("field")[adj_row][adj_col][0] != 'B'):
+                    session["field"][adj_row][adj_col][0] += 1
 
         return render_template("game.html", size=size)
     
@@ -269,14 +307,37 @@ def game_initialization() -> str:
 
 @app.route("/dig", methods=["POST"])
 def dig_a_grid() -> None:
-    ans: dict[str, str] = request.json
-    resp: dict[str, str] = {
-        "is_flag": ans.get("flag"),
-        "grid_status": session.get("field")[int(ans.get("row"))][int(ans.get("column"))],
-        "grid_to_unlock": []
-    }
+    try:
+        ans: dict[str, str] = request.json
+        row: int = int(ans.get("row"))
+        column: int = int(ans.get("column"))
 
-    return dumps(resp)
+        if(ans.get("flag")):
+            if(session.get("field")[row][column][1] == Grid_status.FLAGED):
+                session["field"][row][column][1] = Grid_status.NOT_REVEAL
+            elif(session.get("field")[row][column][1] == Grid_status.NOT_REVEAL):
+                session["field"][row][column][1] = Grid_status.FLAGED
+            return dumps({"is_flag": ans.get("flag")})
+        
+        else:
+            session["field"][row][column][1] = Grid_status.REVEALED
+
+            resp: dict[str, str] = {
+                "is_flag": ans.get("flag"),
+                "grid_val": session.get("field")[row][column],
+                "grid_to_unlock": []
+            }
+
+            if(not resp.get("grid_status")):
+                stack: list[tuple[int, int]] = []
+                stack.append((row, column))
+                stack_len: int = 1
+
+
+            return dumps(resp)
+    
+    except:
+        return "Something wrong!"
 
 
 # Đăng xuất
@@ -334,46 +395,7 @@ def init_db() -> None:
 
 @app.cli.command("test")
 def test() -> None:
-    difficulty: str = Difficulty.from_string("hard")
-    size: str = FIELD_PARA[difficulty]["size"]
-    booms: str = FIELD_PARA[difficulty]["mines"]
-    
-    field: list[list[int | str]] = [[0 for _ in range(size)] for _ in range(size)]
-    booms_pos: list[tuple[int]] = []
-
-    while(booms):
-        row: int = ran_int(size)
-        column: int = ran_int(size)
-        
-        if(field[row][column] == 'B'):
-            continue
-
-        field[row][column] = 'B'
-        booms_pos.append((row, column))
-        booms -= 1
-
-    for row, column in booms_pos:
-        for r, c in directions:
-            adj_row: int = row + r
-            adj_col: int = column + c
-
-            if(0 <= adj_row < size and 0 <= adj_col < size and field[adj_row][adj_col] != 'B'):
-                field[adj_row][adj_col] += 1
-
-    print("+-" * size + '+')
-    for i in range(size):
-        for j in range(size):
-            if(field[i][j] == 'B'):
-                print("|B", end='')
-            elif(field[i][j] > 0):
-                print('|' + str(field[i][j]), end='')
-            else:
-                print('| ', end='')
-        
-        print('|')
-        print("+-" * size + '+')
-    
-    print(booms_pos)
+    pass
 
 # flask --app app.py init-db
 # flask --app app.py run

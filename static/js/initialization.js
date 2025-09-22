@@ -11,6 +11,10 @@ const escapeHtml = (str) => {
         .replaceAll("'", "&#39;");
 };
 
+const blank_grid_handler = () => {
+
+}
+
 const initialization = () => {
     const current_tool = document.getElementById("tool");
     const switch_to_shovel_button = document.getElementById("shovel-btn");
@@ -43,10 +47,10 @@ const initialization = () => {
                 res = await req.json();
 
                 if (!is_flag && grid.innerHTML !== "🚩") {
-                    if (res.grid_status === 'B') {
+                    if (res.grid_val === 'B') {
                         grid.innerHTML = "💣";
-                    } else if (res.grid_status > 0) {
-                        grid.innerHTML = res.grid_status;
+                    } else if (res.grid_val > 0) {
+                        grid.innerHTML = res.grid_val;
                     } else {
                         grid.innerHTML = " ";
                     }
