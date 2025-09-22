@@ -11,6 +11,7 @@ from re import match
 from flask_bcrypt import check_password_hash, generate_password_hash
 from random import randint
 from enum import Enum
+from json import dumps
 
 
 # Tạo app
@@ -58,6 +59,7 @@ class Users(UserMixin, db.Model):
         pattern: str = r"^(?=.{12,}$)(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).*$"
         return bool(match(pattern, password))
 
+
 # Khai báo truy vấn mà sẽ sử dụng sau này
 query_check_username: str = r"SELECT id FROM users where username=:username;"
 query_check_email: str = r"SELECT id FROM users where email=:email;"
@@ -81,6 +83,7 @@ class Difficulty(Enum):
                 return difficulty
         return None
 
+
 # Số lượng hàng hoặc cột của bảng và số lượng mìn
 # theo độ khó
 FIELD_PARA: dict[Difficulty, dict[str, int]] = {
@@ -88,6 +91,12 @@ FIELD_PARA: dict[Difficulty, dict[str, int]] = {
     Difficulty.MEDIUM: {"size": 16, "mines": 40},
     Difficulty.HARD: {"size": 24, "mines": 99}
 }
+
+
+# Hướng di chuyển, cho việc xét giá trị của ô không phải bom
+# và xác định các ô xung quanh ô trống
+directions: list[tuple[int]] = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+
 
 # Hàm sinh ngẫu nhiên, hiện tại sử dụng hàm random cơ bản
 def ran_int(n: int) -> int:
@@ -212,22 +221,62 @@ def index() -> str:
 def start() -> str:
     if(request.method == "POST"):
         try:
-            session["difficulty"] = Difficulty.from_string(request.form.get("difficulty"))
+            session["difficulty"] = request.form.get("difficulty")
             return redirect(url_for("game_initialization"))
-
         except:
             return "No"
         
     return render_template("start.html")
 
 
-# Phần trò chơi chính
+# Phần khởi tạo trò chơi chính
 @app.route("/game")
 def game_initialization() -> str:
-    size: str = FIELD_PARA[session.get("difficulty")]["size"]
-    booms: str = FIELD_PARA[session.get("difficulty")]["mines"]
+    mode: Difficulty | None = Difficulty.from_string(session.get("difficulty"))
 
-    return render_template("game.html", size=size)
+    if(session.get("field") is None):
+        size: str = FIELD_PARA[mode]["size"]
+        booms: str = FIELD_PARA[mode]["mines"]
+    
+        session["field"] = [[0 for _ in range(size)] for _ in range(size)]
+        booms_pos: list[tuple[int]] = []
+    
+        while(booms):
+            row: int = ran_int(size)
+            column: int = ran_int(size)
+            
+            if(session.get("field")[row][column] == 'B'):
+                continue
+            
+            session["field"][row][column] = 'B'
+            booms_pos.append((row, column))
+            booms -= 1
+    
+        for row, column in booms_pos:
+            for r, c in directions:
+                adj_row: int = row + r
+                adj_col: int = column + c
+    
+                if(0 <= adj_row < size 
+                   and 0 <= adj_col < size 
+                   and session.get("field")[adj_row][adj_col] != 'B'):
+                    session["field"][adj_row][adj_col] += 1
+
+        return render_template("game.html", size=size)
+    
+    return render_template("game.html", size=FIELD_PARA[mode]["size"])
+
+
+@app.route("/dig", methods=["POST"])
+def dig_a_grid() -> None:
+    ans: dict[str, str] = request.json
+    resp: dict[str, str] = {
+        "is_flag": ans.get("flag"),
+        "grid_status": session.get("field")[int(ans.get("row"))][int(ans.get("column"))],
+        "grid_to_unlock": []
+    }
+
+    return dumps(resp)
 
 
 # Đăng xuất
@@ -290,7 +339,6 @@ def test() -> None:
     booms: str = FIELD_PARA[difficulty]["mines"]
     
     field: list[list[int | str]] = [[0 for _ in range(size)] for _ in range(size)]
-    directions: list[tuple[int]] = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
     booms_pos: list[tuple[int]] = []
 
     while(booms):
