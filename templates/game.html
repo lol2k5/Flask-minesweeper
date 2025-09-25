@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/game.css') }}" />
 <style>
     .field-container {
-        --grid-size: {{ size }};
+        --grid-size: {{ session.get("size") }};
     }
 </style>
 <title>Flask Minesweeper</title>
@@ -20,8 +20,8 @@
 </div>
 
 <div class="field-container">
-    {% for i in range(size) %}
-        {% for j in range(size) %}
+    {% for i in range(session.get("size")) %}
+        {% for j in range(session.get("size")) %}
         <button class="field-grid" row-id="{{ i }}" column-id="{{ j }}"></button>
         {% endfor %}
     {% endfor %}

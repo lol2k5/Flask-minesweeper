@@ -68,9 +68,9 @@ query_search_user: str = r"SELECT * FROM users WHERE username=:username;"
 
 # Lớp enum về độ khó của trò chơi
 class Difficulty(Enum):
-    EASY = "easy"
-    MEDIUM = "medium"
-    HARD = "hard"
+    EASY: str = "easy"
+    MEDIUM: str = "medium"
+    HARD: str = "hard"
 
     @classmethod
     def from_string(cls, value: str) -> Optional['Difficulty']:
@@ -86,9 +86,9 @@ class Difficulty(Enum):
 
 # Trạng thái của các ô
 class Grid_status(Enum):
-    NOT_REVEAL: 0
-    REVEALED: 1
-    FLAGED: 2
+    NOT_REVEAL: int = 0
+    REVEALED: int = 1
+    FLAGED: int = 2
 
 
 # Lớp stack cho việc tìm và cho thấy miền ô trống
@@ -98,12 +98,12 @@ class Stack:
         self.__top: int = -1
 
     # Phương thức thêm phần tử
-    def push(self, num_or_char: str) -> None:
-        self.__list.append(num_or_char)
+    def push(self, grid_pos: tuple[int, int]) -> None:
+        self.__list.append(grid_pos)
         self.__top += 1
     
     # Phương thức đẩy phần tử
-    def pop(self) -> str | None:
+    def pop(self) -> tuple[int, int] | None:
         if self.__top == -1:
             return None
         else:
@@ -111,7 +111,7 @@ class Stack:
             return self.__list.pop(-1)
   
     # Phương thức xem phần tử ở đầu
-    def show_top(self) -> str | None:
+    def show_top(self) -> tuple[int, int] | None:
         if self.__top == -1:
             return None
         else:
@@ -133,7 +133,8 @@ FIELD_PARA: dict[Difficulty, dict[str, int]] = {
 
 # Hướng di chuyển, cho việc xét giá trị của ô không phải bom
 # và xác định các ô xung quanh ô trống
-directions: list[tuple[int]] = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+directions: list[tuple[int, int]] = \
+    [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 
 
 # Hàm sinh ngẫu nhiên, hiện tại sử dụng hàm random cơ bản
@@ -270,82 +271,180 @@ def start() -> str:
 # Phần khởi tạo trò chơi chính
 @app.route("/game")
 def game_initialization() -> str:
-    mode: Difficulty | None = Difficulty.from_string(session.get("difficulty"))
+    try:
+        # Lấy độ khó cho game 
+        mode: Difficulty | None = Difficulty.from_string(session.get("difficulty"))
 
-    if(session.get("field") is None):
+        # Độ lớn của bãi mìn và số lượng mìn
         size: str = FIELD_PARA[mode]["size"]
         booms: str = FIELD_PARA[mode]["mines"]
-    
-        session["field"] = [[[0, Grid_status.NOT_REVEAL] for _ in range(size)] for _ in range(size)]
-        booms_pos: list[tuple[int]] = []
-    
+
+        # Đặt biến chứa số lượng ô đã đào và số lượng cờ đã cắm
+        session["revealed_grid"] = 0
+        session["flaged_grid"] = 0
+
+        # Đặt biến chứa số lượng ô cần đào và số lượng cờ cần cắm
+        # để thắng
+        session["revealed_wcondition"] = size ** 2 - booms
+        session["flaged_wcondition"] = booms
+        
+        # Khởi tạo bãi mìn và mảng chứa vị trí của bom
+        field: list[list[list[int | str, int]]] = [[[0, Grid_status.NOT_REVEAL.value] for _ in range(size)] for _ in range(size)]
+        booms_pos: list[tuple[int, int]] = []
+
+        # Đặt bom ngẫu nhiên
         while(booms):
             row: int = ran_int(size)
             column: int = ran_int(size)
-            
-            if(session.get("field")[row][column][0] == 'B'):
+
+            # Nếu trùng thì bỏ qua
+            if(field[row][column][0] == 'B'):
                 continue
             
-            session["field"][row][column][0] = 'B'
+            # Đặt bom và thêm vị trí vào danh sách
+            field[row][column][0] = 'B'
             booms_pos.append((row, column))
             booms -= 1
-    
+
+        # Xác định giá trị của các ô sau khi bom đã được đặt
         for row, column in booms_pos:
+            # Với mỗi vị trí của quả bom, các ô xung quang nếu không phải
+            # là bom thì tăng lên 1 đơn vị
             for r, c in directions:
                 adj_row: int = row + r
                 adj_col: int = column + c
-    
+
                 if(0 <= adj_row < size 
                    and 0 <= adj_col < size 
-                   and session.get("field")[adj_row][adj_col][0] != 'B'):
-                    session["field"][adj_row][adj_col][0] += 1
-
-        return render_template("game.html", size=size)
+                   and field[adj_row][adj_col][0] != 'B'):
+                    field[adj_row][adj_col][0] += 1
+        
+        # Gán chiều dài và bãi mìn với session tương ứng
+        session["size"] = size
+        session["field"] = field
+        return render_template("game.html")
     
-    return render_template("game.html", size=FIELD_PARA[mode]["size"])
+    except Exception as e:
+        print(f"Error: {e}")
+        return str(e)
+    
 
-
+# Chức năng xử lý khi đào hoặc đặt bom
 @app.route("/dig", methods=["POST"])
-def dig_a_grid() -> None:
+def dig_a_grid() -> str:
     try:
-        ans: dict[str, str] = request.json
+        # Lấy vị trí ô người dùng chọn và việc người dùng có định cắm
+        # cờ hay không
+        ans: dict[str, bool | str] = request.json
         row: int = int(ans.get("row"))
         column: int = int(ans.get("column"))
-
-        if(ans.get("flag")):
-            if(session.get("field")[row][column][1] == Grid_status.FLAGED):
-                session["field"][row][column][1] = Grid_status.NOT_REVEAL
-            elif(session.get("field")[row][column][1] == Grid_status.NOT_REVEAL):
-                session["field"][row][column][1] = Grid_status.FLAGED
-            return dumps({"is_flag": ans.get("flag")})
         
-        else:
-            session["field"][row][column][1] = Grid_status.REVEALED
+        # Lấy bãi mìn từ session
+        field: list[list[list[int, int]]] = session.get("field")
+        # Ta không thể gán trực tiếp vào session do với các kiểu dữ liệu
+        # bậc cao như list, giá trị được dữ nguyên sau khi kết thúc hàm
+        
+        # Lấy giá trị trạng thái của ô được chọn hiện tại
+        grid_status: int = field[row][column][1]
+        
+        # Nếu người dùng cắm cờ
+        if(ans.get("flag")):
+            # Nếu ô đó đã được cắm rồi thì bỏ cờ
+            if(grid_status == Grid_status.FLAGED.value):
+                field[row][column][1] = Grid_status.NOT_REVEAL.value
+                session["flaged_grid"] -= 1
+            
+            # Nếu chưa được cắm thì thêm cơ
+            elif(grid_status == Grid_status.NOT_REVEAL.value):
+                field[row][column][1] = Grid_status.FLAGED.value
+                session["flaged_grid"] += 1
 
-            resp: dict[str, str] = {
+            # Cập nhật lại bãi mìn và trả về việc đã cắm được cờ và
+            # đã thỏa mãn điều kiện chiến thắng chưa
+            session["field"] = field 
+            return dumps({
+                "is_flag": ans.get("flag"), 
+                "is_win": (session.get("revealed_grid") == session.get("revealed_wcondition")
+                           and session.get("flaged_grid") == session.get("flaged_wcondition"))
+                })
+        
+        # Nếu người dùng đào 1 ô, khi và chỉ khi ô đó chưa được cắm cờ
+        elif(grid_status != Grid_status.FLAGED.value):
+            # Đánh dấu ô đó đã được đào
+            field[row][column][1] = Grid_status.REVEALED.value
+            session["revealed_grid"] += 1
+
+            # Khởi tạo phản hồi bao gồm giá trị của ô đó, các ô lân cận có
+            # thể được mở theo và đã thỏa mãn điều kiện chiến thắng chưa
+            resp: dict[str, bool | str | list[tuple[int, int]]] = {
                 "is_flag": ans.get("flag"),
-                "grid_val": session.get("field")[row][column],
-                "grid_to_unlock": []
+                "grid_val": field[row][column][0],
+                "grid_to_unlock": [],
+                "is_win": (session.get("revealed_grid") == session.get("revealed_wcondition")
+                           and session.get("flaged_grid") == session.get("flaged_wcondition"))
             }
 
-            if(not resp.get("grid_status")):
-                stack: list[tuple[int, int]] = []
-                stack.append((row, column))
-                stack_len: int = 1
+            # Nếu mà ô được chọn có giá trị bằng 0, tiến hành tìm các ô 
+            # lân cận có thể được mở theo, sử dụng giải thuật BFS 
+            if(not resp.get("grid_val")):
+                # Khởi tạo stack
+                stack: Stack = Stack()
 
+                # Thêm ô đó vào trong stack
+                stack.push((row, column))
 
+                # Cho đến khi stack trống
+                while(not stack.is_empty()):
+                    # Lấy ô từ đỉnh stack ra
+                    cur_row, cur_column = stack.pop()
+
+                    # Xét lần lượt các ô xung quanh ô được chọn đó
+                    for r, c in directions:
+                        adj_row: int = cur_row + r
+                        adj_col: int = cur_column + c
+                        
+                        if(0 <= adj_row < session.get("size") and 0 <= adj_col < session.get("size")):
+                            # Lấy tình trạng của ô lân cận đó
+                            grid_status: int = field[adj_row][adj_col][1]
+
+                            # Nếu ô đó chưa được động vào thì ta đặt lại là ô đó
+                            # đã được đông vào rồi và thêm nó vào danh sách 
+                            # các ô cần được mở
+                            if(grid_status == Grid_status.NOT_REVEAL.value):
+                                field[adj_row][adj_col][1] = Grid_status.REVEALED.value
+                                session["revealed_grid"] += 1
+                                adj_grid_val: int = field[adj_row][adj_col][0]
+                                
+                                # Thêm đồng thời cả vị trí và giá trị của ô đó
+                                resp["grid_to_unlock"].append((adj_row, adj_col, adj_grid_val))
+
+                                # Nếu ô được xét tới lại có giá trị bằng 0 thì ta thêm nó vào
+                                # stack để xét tiếp
+                                if(not adj_grid_val):
+                                    stack.push((adj_row, adj_col))
+            
+            # Cập nhật lại bãi mìn và gửi phản hồi đi
+            session["field"] = field 
             return dumps(resp)
-    
-    except:
-        return "Something wrong!"
+        
+        # Trường hợp cố tình đào 1 ô được cắm cờ thì sẽ trả về phản hồi này
+        return dumps({"No": "No"})
+        
+    except Exception as e:
+        print(f"Error: {e}")
+        return dumps({"error": str(e)})
 
 
 # Đăng xuất
 @app.route("/logout")
 @login_required
 def logout() -> str:
+    # Đăng xuất người dùng, xóa toàn bộ các giá trị được 
+    # lưu tại session
     logout_user()
     session.clear()
+
+    # Chuyển hướng về trang đăng nhập
     return redirect(url_for("login"))
 
 
@@ -393,6 +492,7 @@ def init_db() -> None:
         db.session.commit()
 
 
+# Lệnh phụ để tiện cho việc kiểm tra 1 số thứ
 @app.cli.command("test")
 def test() -> None:
     pass

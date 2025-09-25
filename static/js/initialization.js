@@ -11,8 +11,13 @@ const escapeHtml = (str) => {
         .replaceAll("'", "&#39;");
 };
 
-const blank_grid_handler = () => {
-
+const blank_grid_handler = (list_of_grid) => {
+    list_of_grid.forEach((grid) => {
+        let target = document.querySelector(`[row-id="${grid[0]}"][column-id="${grid[1]}"]`);
+        target.innerHTML = (grid[2] > 0)?grid[2]:" ";
+        target.style.background = "#ffffffff";
+        target.disable = true;
+    });
 }
 
 const initialization = () => {
@@ -46,23 +51,30 @@ const initialization = () => {
                 });
                 res = await req.json();
 
-                if (!is_flag && grid.innerHTML !== "🚩") {
+                if (!is_flag && grid.innerHTML != "🚩") {
                     if (res.grid_val === 'B') {
                         grid.innerHTML = "💣";
+                        alert("You Lose!");
                     } else if (res.grid_val > 0) {
                         grid.innerHTML = res.grid_val;
                     } else {
                         grid.innerHTML = " ";
+                        blank_grid_handler(res.grid_to_unlock)
                     }
                     grid.style.background = "#ffffffff";
                     grid.disable = true;
-                } else {
-                    if (grid.innerHTML !== "🚩") {
+                } else if(is_flag) {
+                    if (grid.innerHTML != "🚩") {
                         grid.innerHTML = "🚩";
                     } else {
                         grid.innerHTML = " ";
                     }
                 }
+
+                if(res.is_win) {
+                    alert("You Win!");
+                }
+
                 console.log(res);
             }
         });
